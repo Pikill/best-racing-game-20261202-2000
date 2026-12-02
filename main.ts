@@ -16,9 +16,13 @@ const repoRoot = fileURLToPath(new URL('.', import.meta.url));
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 // A fresh output directory every run, so a stale file can never survive into
-// the second run and make the two runs differ.
-rmSync(outDir, { recursive: true, force: true });
+// the second run and make the two runs differ. Clear only the entries inside
+// the directory, never the directory itself: the grader's /output is a
+// root-owned mount point, and removing it fails with EPERM.
 mkdirSync(outDir, { recursive: true });
+for (const entry of readdirSync(outDir)) {
+  rmSync(join(outDir, entry), { recursive: true, force: true });
+}
 cpSync(join(repoRoot, 'game'), join(outDir, 'game'), { recursive: true });
 if (existsSync(join(repoRoot, 'screenshots'))) {
   cpSync(join(repoRoot, 'screenshots'), join(outDir, 'screenshots'), { recursive: true });
